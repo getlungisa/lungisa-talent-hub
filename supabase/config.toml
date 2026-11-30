@@ -1,1 +1,4 @@
 project_id = "jtrtklbbxwhjlyxpbofd"
+
+[functions.submit-attestation]
+verify_jwt = false
