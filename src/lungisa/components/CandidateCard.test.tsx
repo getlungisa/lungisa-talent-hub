@@ -1,5 +1,5 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CandidateCard } from "./CandidateCard";
 
 const { toggleMock, authMock, toastMock, onChanged } = vi.hoisted(() => ({
@@ -28,6 +28,93 @@ describe("CandidateCard shortlist interactions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     authMock.mockReturnValue({ user: { id: "user-1" } });
+  });
+
+  describe("CandidateCard profile preview", () => {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      authMock.mockReturnValue({ user: { id: "user-1" } });
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("clamps the preview sections and hides the link when everything fits", () => {
+      render(<CandidateCard {...props} candidate={{
+        ...candidate, strengths_summary: "A short summary", trained_on: "Training",
+        work_history: "Experience", proud_of: "Achievement",
+      }} />);
+
+      expect(screen.getByText("A short summary")).toHaveClass("line-clamp-2");
+      for (const text of ["Training", "Experience", "Achievement"]) {
+        expect(screen.getByText(text)).toHaveClass("line-clamp-3");
+      }
+      expect(screen.queryByRole("button", { name: "Read full profile" })).not.toBeInTheDocument();
+    });
+
+    it("updates the link when overflow changes with the viewport", () => {
+      let overflowing = false;
+      vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(48);
+      vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(() => overflowing ? 72 : 48);
+      render(<CandidateCard {...props} candidate={{ ...candidate, strengths_summary: "Summary" }} />);
+      expect(screen.queryByRole("button", { name: "Read full profile" })).not.toBeInTheDocument();
+
+      overflowing = true;
+      fireEvent(window, new Event("resize"));
+      expect(screen.getByRole("button", { name: "Read full profile" })).toBeInTheDocument();
+      overflowing = false;
+      fireEvent(window, new Event("resize"));
+      expect(screen.queryByRole("button", { name: "Read full profile" })).not.toBeInTheDocument();
+    });
+
+    it("opens the unclamped profile and returns focus on Escape", async () => {
+      vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(48);
+      vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(72);
+      render(<CandidateCard {...props} candidate={{
+        ...candidate, strengths_summary: "Full summary", trained_on: "Full training",
+        work_history: "Full work history", proud_of: "Full achievement",
+        reference_note: "Reference note", video_path: "intro.mp4",
+      }} />);
+
+      const trigger = screen.getByRole("button", { name: "Read full profile" });
+      act(() => trigger.focus());
+      fireEvent.click(trigger);
+      const dialog = await screen.findByRole("dialog", { name: "Ayanda" });
+      expect(dialog.contains(document.activeElement)).toBe(true);
+      for (const text of ["Full summary", "Full training", "Full work history", "Full achievement", "Reference note"]) {
+        expect(within(dialog).getByText(text)).not.toHaveClass("line-clamp-2");
+        expect(within(dialog).getByText(text)).not.toHaveClass("line-clamp-3");
+      }
+      expect(within(dialog).getByTestId("candidate-video")).toBeInTheDocument();
+      expect(within(dialog).getByRole("button", { name: "Request interview" })).toBeInTheDocument();
+      toggleMock.mockResolvedValue(true);
+      fireEvent.click(within(dialog).getByRole("button", { name: "Save to shortlist" }));
+      await waitFor(() => expect(onChanged).toHaveBeenCalledWith(candidate.id, true));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Request interview" }));
+      expect(props.onInterviewRequested).toHaveBeenCalledWith(candidate.id);
+      expect(props.onOpen).not.toHaveBeenCalled();
+      fireEvent.keyDown(document, { key: "Escape" });
+      await waitFor(() => expect(trigger).toHaveFocus());
+    });
+
+    it.each([
+      { reference_note: "A reference" },
+      { video_path: "intro.mp4" },
+    ])("offers the dialog when extra content is present", (extra) => {
+      render(<CandidateCard {...props} candidate={{ ...candidate, ...extra }} />);
+      expect(screen.getByRole("button", { name: "Read full profile" })).toBeInTheDocument();
+    });
+
+    it("omits empty profile sections from the dialog", async () => {
+      render(<CandidateCard {...props} candidate={{ ...candidate, reference_note: "A reference", trained_on: "   " }} />);
+      fireEvent.click(screen.getByRole("button", { name: "Read full profile" }));
+      const dialog = await screen.findByRole("dialog");
+      expect(within(dialog).queryByText("Trained on")).not.toBeInTheDocument();
+      expect(within(dialog).queryByText("Work history")).not.toBeInTheDocument();
+      expect(within(dialog).queryByText("Proud of")).not.toBeInTheDocument();
+      expect(within(dialog).queryByText("What stood out")).not.toBeInTheDocument();
+    });
   });
 
   it("renders the candidate location exactly once", () => {

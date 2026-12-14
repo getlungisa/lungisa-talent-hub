@@ -142,7 +142,7 @@ const [interviewRequestedIds, setInterviewRequestedIds] = useState<Set<string>>(
               No candidates available yet - we are vetting more this week.
             </div>
           ) : (
-            <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(300px,1fr))]">
+            <div className="grid items-stretch gap-4 grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))]">
               {candidates.map((candidate) => (
                 <CandidateCard
                   key={candidate.id}
