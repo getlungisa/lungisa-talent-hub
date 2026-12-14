@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { LungisaProvider } from "@/lungisa/store";
 import { Shell } from "@/lungisa/components/Shell";
 import { Dashboard } from "@/lungisa/screens/Dashboard";
@@ -13,7 +14,13 @@ type Tab = "dashboard" | "browse" | "activity" | "placements";
 
 const Index = () => {
   const { user } = useAuth();
-  const [tab, setTab] = useState<Tab>("dashboard");
+  const { search } = useLocation();
+  const [tab, setTab] = useState<Tab>(() => {
+    const experience = new URLSearchParams(search).get("experience");
+    return experience === "all" || experience === "freshly_trained" || experience === "experienced"
+      ? "browse"
+      : "dashboard";
+  });
   const [isTrainingPartner, setIsTrainingPartner] = useState<boolean | null>(null);
   const [openCandidate, setOpenCandidate] = useState<string | null>(null);
   const [openCandidateExists, setOpenCandidateExists] = useState<boolean | null>(null);
@@ -56,7 +63,7 @@ const Index = () => {
   const activeTab =
     isTrainingPartner !== false && tab !== "dashboard" ? "dashboard" : tab;
 
-  const goToCandidate = (candidate: Candidate | string, isTrainingPartner = false) => {
+  const goToCandidate = (candidate: Pick<Candidate, "id" | "name" | "location"> | string, isTrainingPartner = false) => {
     const id = typeof candidate === "string" ? candidate : candidate.id;
     setOpenCandidate(id);
     setOpenCandidateExists(null);

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { CandidateExtras } from "../components/CandidateExtras";
 import { CandidateVideo } from "../components/CandidateVideo";
 import { SourceLabel } from "../components/SourceLabel";
+import { ExperienceBadge } from "../components/ExperienceBadge";
 import { Avatar } from "../components/Avatar";
 import { createPortal } from "react-dom";
 import {
@@ -218,6 +219,7 @@ export function CandidateDetail({
                 <h1 className="break-words font-serif text-[28px] tracking-[-0.01em] text-foreground sm:text-[32px]">
                   {candidate.name}
                 </h1>
+                <ExperienceBadge level={candidate.experience_level} />
               </div>
             </div>
             <div className="pl-[60px]">

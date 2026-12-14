@@ -8,6 +8,7 @@ import { PartnerBadge } from "./PartnerBadge";
 import { CandidateExtras } from "./CandidateExtras";
 import { CandidateVideo } from "./CandidateVideo";
 import { SourceLabel } from "./SourceLabel";
+import { ExperienceBadge } from "./ExperienceBadge";
 import { toggleCandidateShortlist } from "../lib/dashboard";
 import { Check, Heart } from "lucide-react";
 import type { Candidate as MockCandidate } from "../data";
@@ -201,6 +202,11 @@ export function CandidateCard({
           </h3>
           <p className="text-sm text-muted-foreground">{summary}</p>
 
+          {"experience_level" in candidate && candidate.experience_level && (
+            <div className="mt-1.5">
+              <ExperienceBadge level={candidate.experience_level} />
+            </div>
+          )}
           {partnerName && (
             <div className="mt-1.5">
               <PartnerBadge partner={partnerName} />

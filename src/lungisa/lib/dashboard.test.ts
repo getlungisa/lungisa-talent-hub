@@ -48,6 +48,7 @@ describe("fetchCandidates", () => {
           name: "Ayanda",
           created_at: "2026-10-01T00:00:00Z",
           location: "Langa, Cape Town",
+          experience_level: "freshly_trained",
           strengths_summary: "Warm, thoughtful, and composed under pressure.",
         },
       ],
@@ -60,13 +61,14 @@ describe("fetchCandidates", () => {
         name: "Ayanda",
         created_at: "2026-10-01T00:00:00Z",
         location: "Langa, Cape Town",
+        experience_level: "freshly_trained",
         strengths_summary: "Warm, thoughtful, and composed under pressure.",
       },
     ]);
 
     expect(fromMock).toHaveBeenCalledWith("candidates");
     expect(selectMock).toHaveBeenCalledWith(
-      "id, name, created_at, location, strengths_summary, trained_on, work_history, proud_of",
+      "id, name, created_at, location, experience_level, strengths_summary, trained_on, work_history, proud_of",
     );
     expect(orderMock).toHaveBeenCalledWith("name", { ascending: true });
   });
@@ -104,6 +106,7 @@ describe("fetchCandidate", () => {
         id: "1",
         name: "Ayanda",
         location: "Langa, Cape Town",
+        experience_level: "experienced",
         strengths_summary: "Warm, thoughtful, and composed under pressure.",
         reference_note: null,
       },
@@ -114,13 +117,14 @@ describe("fetchCandidate", () => {
       id: "1",
       name: "Ayanda",
       location: "Langa, Cape Town",
+      experience_level: "experienced",
       strengths_summary: "Warm, thoughtful, and composed under pressure.",
       reference_note: null,
     });
 
     expect(fromMock).toHaveBeenCalledWith("candidates");
     expect(selectMock).toHaveBeenCalledWith(
-      "id, name, location, strengths_summary, training_partner_id, training_partner:businesses!candidates_training_partner_id_fkey(name), reference_note, trained_on, work_history, proud_of, video_path",
+      "id, name, location, experience_level, strengths_summary, training_partner_id, training_partner:businesses!candidates_training_partner_id_fkey(name), reference_note, trained_on, work_history, proud_of, video_path",
     );
     expect(eqMock).toHaveBeenCalledWith("id", "1");
   });

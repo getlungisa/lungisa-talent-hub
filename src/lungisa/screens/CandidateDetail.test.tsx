@@ -66,6 +66,21 @@ describe("CandidateDetail", () => {
     expect(video.compareDocumentPosition(screen.getByText("Reliable and thoughtful.")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it.each([
+    ["freshly_trained", "Freshly trained"],
+    ["experienced", "Experienced"],
+    [null, null],
+  ] as const)("shows the experience label %s in the header when present", async (level, label) => {
+    fetchCandidateMock.mockResolvedValue({ id: "real-1", name: "Sipho", experience_level: level });
+    render(<CandidateDetail id="real-1" onBack={vi.fn()} />);
+    const header = (await screen.findByRole("heading", { name: "Sipho" })).closest("header");
+    if (label) expect(header).toHaveTextContent(label);
+    else {
+      expect(header).not.toHaveTextContent("Freshly trained");
+      expect(header).not.toHaveTextContent("Experienced");
+    }
+  });
+
   it("shows an error state when the candidate fails to load", async () => {
     fetchCandidateMock.mockRejectedValue(new Error("boom"));
 
