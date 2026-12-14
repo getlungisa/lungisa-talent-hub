@@ -13,6 +13,7 @@ vi.mock("./CandidateVideo", () => ({ CandidateVideo: () => <video data-testid="c
 
 const candidate = {
   id: "candidate-1", name: "Ayanda", location: "Langa, Cape Town",
+  experience_level: null,
   strengths_summary: null, training_partner_id: null, training_partner: null, reference_note: null,
 };
 const props = { candidate, onOpen: vi.fn(), isShortlisted: false, isRequested: false,
@@ -121,6 +122,19 @@ describe("CandidateCard shortlist interactions", () => {
     render(<CandidateCard {...props} />);
 
     expect(screen.getAllByText("Langa, Cape Town")).toHaveLength(1);
+  });
+
+  it.each([
+    ["freshly_trained", "Freshly trained"],
+    ["experienced", "Experienced"],
+    [null, null],
+  ] as const)("shows the experience label %s when present", (level, label) => {
+    render(<CandidateCard {...props} candidate={{ ...candidate, experience_level: level }} />);
+    if (label) expect(screen.getByText(label)).toBeInTheDocument();
+    else {
+      expect(screen.queryByText("Freshly trained")).not.toBeInTheDocument();
+      expect(screen.queryByText("Experienced")).not.toBeInTheDocument();
+    }
   });
 
   it("does not render a video even when the candidate has a video path", () => {

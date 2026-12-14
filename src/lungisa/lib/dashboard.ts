@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import { demoCandidate } from "./demo";
 import { pickBusinessRow } from "./needs";
+import type { ExperienceLevel } from "./experience";
 
 export type DashboardPlacement = {
   candidateId: string;
@@ -33,6 +34,7 @@ export type Candidate = {
   name: string;
   created_at?: string;
   location: string | null;
+  experience_level: ExperienceLevel | null;
   strengths_summary: string | null;
   training_partner_id: string | null;
   training_partner: {
@@ -129,7 +131,7 @@ const db = supabase as unknown as UntypedDb;
 export async function fetchCandidates(): Promise<Candidate[]> {
   const { data, error } = await db
     .from("candidates")
-    .select<Candidate>("id, name, created_at, location, strengths_summary, trained_on, work_history, proud_of")
+    .select<Candidate>("id, name, created_at, location, experience_level, strengths_summary, trained_on, work_history, proud_of")
     .order("name", { ascending: true });
 
   if (error) {
@@ -162,7 +164,7 @@ export async function fetchCandidate(id: string): Promise<Candidate | null> {
   const { data, error } = await db
     .from("candidates")
     .select<Candidate>(
-  "id, name, location, strengths_summary, training_partner_id, training_partner:businesses!candidates_training_partner_id_fkey(name), reference_note, trained_on, work_history, proud_of, video_path",
+  "id, name, location, experience_level, strengths_summary, training_partner_id, training_partner:businesses!candidates_training_partner_id_fkey(name), reference_note, trained_on, work_history, proud_of, video_path",
 )
     .eq("id", id)
     .maybeSingle();

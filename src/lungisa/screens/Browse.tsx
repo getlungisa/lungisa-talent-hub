@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { CandidateCard } from "../components/CandidateCard";
+import { experienceLabels, type ExperienceLevel } from "../lib/experience";
 import {
   fetchCandidates,
   fetchDashboardShortlisted,
@@ -15,6 +17,10 @@ export function Browse({
   onOpenCandidate: (id: string) => void;
 }) {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const experience = searchParams.get("experience");
+  const selectedExperience: ExperienceLevel | "all" =
+    experience === "freshly_trained" || experience === "experienced" ? experience : "all";
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [shortlistedIds, setShortlistedIds] = useState<Set<string>>(
     new Set(),
@@ -22,6 +28,9 @@ export function Browse({
 const [interviewRequestedIds, setInterviewRequestedIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  const filteredCandidates = selectedExperience === "all"
+    ? candidates
+    : candidates.filter((candidate) => candidate.experience_level === selectedExperience);
 
   useEffect(() => {
     let cancelled = false;
@@ -127,6 +136,32 @@ const [interviewRequestedIds, setInterviewRequestedIds] = useState<Set<string>>(
         </p>
       </div>
 
+      <div role="group" aria-label="Filter by experience" className="flex flex-wrap gap-2">
+        {([
+          ["all", "All"],
+          ["freshly_trained", experienceLabels.freshly_trained],
+          ["experienced", experienceLabels.experienced],
+        ] as const).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={selectedExperience === value}
+            onClick={() => {
+              const next = new URLSearchParams(searchParams);
+              next.set("experience", value);
+              setSearchParams(next);
+            }}
+            className={`rounded-full border px-3 py-1.5 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+              selectedExperience === value
+                ? "border-primary bg-primary-tint font-medium text-foreground"
+                : "border-border bg-card text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       {loading ? (
         <div className="rounded-2xl border border-border bg-card p-10 text-center text-muted-foreground">
           Loading candidates...
@@ -137,13 +172,17 @@ const [interviewRequestedIds, setInterviewRequestedIds] = useState<Set<string>>(
         </div>
       ) : (
         <div className="space-y-4">
-          {candidates.length === 0 ? (
+          {selectedExperience !== "all" && filteredCandidates.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center text-muted-foreground">
+              No candidates match this filter right now.
+            </div>
+          ) : candidates.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center text-muted-foreground">
               No candidates available yet - we are vetting more this week.
             </div>
           ) : (
             <div className="grid items-stretch gap-4 grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))]">
-              {candidates.map((candidate) => (
+              {filteredCandidates.map((candidate) => (
                 <CandidateCard
                   key={candidate.id}
                   candidate={candidate}

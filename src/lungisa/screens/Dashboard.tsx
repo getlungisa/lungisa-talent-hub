@@ -40,7 +40,7 @@ export function Dashboard({
 }: {
   isTrainingPartner: boolean | null;
   onOpenCandidate: (
-    candidate: Candidate | string,
+    candidate: Pick<Candidate, "id" | "name" | "location"> | string,
     isTrainingPartner?: boolean,
   ) => void;
   onBrowse: () => void;
