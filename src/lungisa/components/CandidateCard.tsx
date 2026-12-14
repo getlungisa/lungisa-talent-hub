@@ -1,10 +1,13 @@
-import { useRef, useState, type MouseEvent } from "react";
+import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Avatar } from "./Avatar";
 import { RatingDots } from "./RatingDots";
 import { PartnerBadge } from "./PartnerBadge";
 import { CandidateExtras } from "./CandidateExtras";
+import { CandidateVideo } from "./CandidateVideo";
+import { SourceLabel } from "./SourceLabel";
 import { toggleCandidateShortlist } from "../lib/dashboard";
 import { Check, Heart } from "lucide-react";
 import type { Candidate as MockCandidate } from "../data";
@@ -35,7 +38,11 @@ export function CandidateCard({
 }) {
   const { user } = useAuth();
   const shortlistRequestInFlight = useRef(false);
+  const cardRef = useRef<HTMLElement>(null);
   const [isUpdatingShortlist, setIsUpdatingShortlist] = useState(false);
+  const [hasClampedText, setHasClampedText] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [triggerFocused, setTriggerFocused] = useState(false);
 
   const isSaved = isShortlisted;
   const name = "firstName" in candidate ? candidate.firstName : candidate.name;
@@ -53,6 +60,33 @@ export function CandidateCard({
     "training_partner" in candidate
       ? (candidate.training_partner?.name?.trim() ?? "")
       : "";
+  const referenceNote = "reference_note" in candidate ? candidate.reference_note?.trim() ?? "" : "";
+  const videoPath = "video_path" in candidate ? candidate.video_path?.trim() ?? "" : "";
+
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    if (!card) return;
+
+    const texts = Array.from(card.querySelectorAll<HTMLElement>("[data-clamped-profile-text]"));
+    let active = true;
+    const measure = () => {
+      if (active) setHasClampedText(texts.some((text) => text.scrollHeight > text.clientHeight));
+    };
+    measure();
+
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(card);
+    texts.forEach((text) => observer?.observe(text));
+    window.addEventListener("resize", measure);
+    document.fonts?.addEventListener("loadingdone", measure);
+    void document.fonts?.ready.then(measure);
+    return () => {
+      active = false;
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+      document.fonts?.removeEventListener("loadingdone", measure);
+    };
+  }, [candidate]);
 
   const handleShortlistClick = async (event: MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
@@ -98,11 +132,65 @@ export function CandidateCard({
     }
   };
 
+  const actions = (
+    <div>
+      <button
+        onClick={async (event) => {
+          event.stopPropagation();
+          if (!isRequested) {
+            await onInterviewRequested(candidate.id);
+          }
+        }}
+        disabled={isRequested}
+        className={`mt-5 inline-flex w-full items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium transition ${
+          isRequested
+            ? "bg-primary-tint text-foreground"
+            : "border border-input bg-transparent text-foreground hover:bg-primary-tint"
+        }`}
+      >
+        {isRequested ? (
+          <>
+            <Check className="h-4 w-4" strokeWidth={3} />
+            Interview requested
+          </>
+        ) : (
+          "Request interview"
+        )}
+      </button>
+
+      {isRequested && (
+        <p className="mt-2 text-center text-xs text-muted-foreground">
+          We'll be in touch within 24 hours.
+        </p>
+      )}
+
+      <div className="mt-3 flex justify-center">
+        <button
+          onClick={handleShortlistClick}
+          disabled={isUpdatingShortlist}
+          aria-label={isSaved ? "Remove from shortlist" : "Save to shortlist"}
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs transition hover:opacity-70 ${
+            isSaved ? "text-foreground" : "text-muted-foreground"
+          }`}
+        >
+          <Heart
+            className="h-4 w-4"
+            strokeWidth={2}
+            fill={isSaved ? "currentColor" : "none"}
+          />
+          {isSaved ? "Saved to shortlist" : "Save to shortlist"}
+        </button>
+      </div>
+    </div>
+  );
+
   return (
+    <Dialog open={profileOpen} onOpenChange={setProfileOpen}>
     <article
+      ref={cardRef}
       onClick={() => onOpen(candidate.id)}
       aria-label={`${name} — ${summary}`}
-      className="group flex cursor-pointer flex-col rounded-2xl border border-border bg-card p-5 transition hover:border-primary"
+      className="group flex min-w-0 cursor-pointer flex-col rounded-2xl border border-border bg-card p-5 transition hover:border-primary"
     >
       <div className="flex w-full min-w-0 items-start gap-3">
         <Avatar name={name} />
@@ -135,12 +223,12 @@ export function CandidateCard({
       )}
 
       {strengthsSummary && (
-        <p className="demo-blur mt-4 line-clamp-2 text-sm leading-6 text-muted-foreground">
+        <p data-clamped-profile-text="" className="demo-blur mt-4 line-clamp-2 break-words text-sm leading-6 text-muted-foreground">
           {strengthsSummary}
         </p>
       )}
 
-      <CandidateExtras candidate={candidate} className="mt-4" />
+      <CandidateExtras candidate={candidate} className="mt-4" clamp />
 
       {"rating" in candidate && (
         <div className="mt-4">
@@ -148,55 +236,45 @@ export function CandidateCard({
         </div>
       )}
 
-      <div className="mt-auto">
-        <button
-          onClick={async (event) => {
-            event.stopPropagation();
-            if (!isRequested) {
-              await onInterviewRequested(candidate.id);
-            }
-          }}
-          disabled={isRequested}
-          className={`mt-5 inline-flex w-full items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium transition ${
-            isRequested
-              ? "bg-primary-tint text-foreground"
-              : "border border-input bg-transparent text-foreground hover:bg-primary-tint"
-          }`}
-        >
-          {isRequested ? (
-            <>
-              <Check className="h-4 w-4" strokeWidth={3} />
-              Interview requested
-            </>
-          ) : (
-            "Request interview"
-          )}
-        </button>
-
-        {isRequested && (
-          <p className="mt-2 text-center text-xs text-muted-foreground">
-            We'll be in touch within 24 hours.
-          </p>
-        )}
-
-        <div className="mt-3 flex justify-center">
+      {(hasClampedText || referenceNote || videoPath || profileOpen || triggerFocused) && (
+        <DialogTrigger asChild>
           <button
-            onClick={handleShortlistClick}
-            disabled={isUpdatingShortlist}
-            aria-label={isSaved ? "Remove from shortlist" : "Save to shortlist"}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs transition hover:opacity-70 ${
-              isSaved ? "text-foreground" : "text-muted-foreground"
-            }`}
+            type="button"
+            onClick={(event) => event.stopPropagation()}
+            onFocus={() => setTriggerFocused(true)}
+            onBlur={() => setTriggerFocused(false)}
+            className="mt-4 self-start text-sm font-medium text-primary underline-offset-4 hover:underline"
           >
-            <Heart
-              className="h-4 w-4"
-              strokeWidth={2}
-              fill={isSaved ? "currentColor" : "none"}
-            />
-            {isSaved ? "Saved to shortlist" : "Save to shortlist"}
+            Read full profile
           </button>
-        </div>
-      </div>
+        </DialogTrigger>
+      )}
+
+      <div className="mt-auto">{actions}</div>
     </article>
+    <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+      <DialogHeader className="pr-6">
+        <DialogTitle className="font-display text-xl">{name}</DialogTitle>
+        <DialogDescription>{summary}</DialogDescription>
+      </DialogHeader>
+      <div className="min-w-0 space-y-5">
+        {strengthsSummary && (
+          <div>
+            <h2 className="font-display text-xl text-foreground">What stood out</h2>
+            <p className="demo-blur mt-2 break-words text-[15px] leading-7 text-foreground">{strengthsSummary}</p>
+          </div>
+        )}
+        <CandidateExtras candidate={candidate} />
+        {referenceNote && (
+          <div className="space-y-2">
+            <SourceLabel>Their reference said</SourceLabel>
+            <p className="demo-blur break-words text-sm text-foreground">{referenceNote}</p>
+          </div>
+        )}
+        {videoPath && <CandidateVideo candidate={{ video_path: videoPath }} />}
+        {actions}
+      </div>
+    </DialogContent>
+    </Dialog>
   );
 }

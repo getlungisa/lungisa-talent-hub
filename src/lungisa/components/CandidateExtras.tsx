@@ -16,11 +16,13 @@ export function CandidateExtras({
   className = "",
   fields,
   sourceLabel,
+  clamp = false,
 }: {
   candidate: object;
   className?: string;
   fields?: ExtraField[];
   sourceLabel?: string;
+  clamp?: boolean;
 }) {
   const c = candidate as Extras;
   const allRows: { field: ExtraField; label: string; value: string }[] = [
@@ -43,7 +45,10 @@ export function CandidateExtras({
             <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               {row.label}
             </dt>
-            <dd className="demo-blur mt-0.5 break-words text-sm leading-6 text-foreground">
+            <dd
+              data-clamped-profile-text={clamp ? "" : undefined}
+              className={`demo-blur mt-0.5 break-words text-sm leading-6 text-foreground ${clamp ? "line-clamp-3" : ""}`}
+            >
               {row.value}
             </dd>
           </div>
