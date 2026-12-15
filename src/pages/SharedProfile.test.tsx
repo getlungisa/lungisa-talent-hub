@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SHARE_EMAIL } from "@/lungisa/lib/shareContact";
 import SharedProfile from "./SharedProfile";
 
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
@@ -37,11 +38,11 @@ describe("SharedProfile", () => {
     expect(screen.getByText("Based on Just Grace's trainer assessment")).toBeInTheDocument();
     expect(screen.getByText("Trained on")).toBeInTheDocument();
     expect(screen.getByText("They told us")).toBeInTheDocument();
-    expect(screen.getByText("Shared privately. This link expires on 15 January 2027.")).toBeInTheDocument();
+    expect(screen.getByText("Shared privately. This link is available until 15 January 2027.")).toBeInTheDocument();
     expect(screen.getByText("Shared with Tamboers Winkel")).toBeInTheDocument();
     const url = new URL(screen.getByRole("link", { name: "I'd like to interview Sipho" }).getAttribute("href")!);
     expect(url.searchParams.get("text")).toBe("Hi Neil, I'd like to interview Sipho (shared with Tamboers Winkel).");
-    expect(screen.getByRole("link", { name: "or email" })).toHaveAttribute("href", expect.stringContaining("hello@example.com"));
+    expect(screen.getByRole("link", { name: "or email" })).toHaveAttribute("href", expect.stringContaining(`mailto:${SHARE_EMAIL}`));
   });
 
   it.each([null, { status: "unavailable" }])("uses the same page for unavailable response %s", async (data) => {

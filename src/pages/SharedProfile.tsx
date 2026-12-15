@@ -91,7 +91,7 @@ function Profile({ share }: { share: Share }) {
   return (
     <div className="space-y-8">
       <div className="space-y-1 text-sm text-muted-foreground">
-        <p>Shared privately. This link expires on {expiry}.</p>
+        <p>Shared privately. This link is available until {expiry}.</p>
         {label && <p>Shared with {label}</p>}
       </div>
       <header className="space-y-1.5">
