@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SHARE_EMAIL } from "@/lungisa/lib/shareContact";
 import SharedProfile from "./SharedProfile";
 
-const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
-vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc } }));
+const { rpc, invoke } = vi.hoisted(() => ({ rpc: vi.fn(), invoke: vi.fn() }));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc, functions: { invoke } } }));
 
 const profile = {
   first_name: "Sipho",
@@ -27,13 +27,17 @@ function showPage() {
 }
 
 describe("SharedProfile", () => {
-  beforeEach(() => rpc.mockReset());
+  beforeEach(() => {
+    rpc.mockReset();
+    invoke.mockReset().mockResolvedValue({ data: { status: "available", video_url: null }, error: null });
+  });
 
   it("renders the limited profile and a labelled interview message", async () => {
     rpc.mockResolvedValue({ data: { status: "available", profile, label: "Tamboers Winkel", expires_at: "2027-01-15T12:00:00+00:00" }, error: null });
     showPage();
     expect(await screen.findByRole("heading", { name: "Sipho" })).toBeInTheDocument();
     expect(rpc).toHaveBeenCalledWith("get_shared_profile", { p_token: "test-token" });
+    expect(invoke).toHaveBeenCalledWith("shared-profile-video", { body: { token: "test-token" } });
     expect(screen.getByText("Freshly trained")).toBeInTheDocument();
     expect(screen.getByText("Based on Just Grace's trainer assessment")).toBeInTheDocument();
     expect(screen.getByText("Trained on")).toBeInTheDocument();
@@ -50,6 +54,38 @@ describe("SharedProfile", () => {
     showPage();
     expect(await screen.findByText(/This link is no longer available/)).toHaveTextContent("This link is no longer available. Please contact Neil at Lungisa.");
     expect(screen.queryByRole("heading", { name: "Sipho" })).not.toBeInTheDocument();
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it("shows a signed video with controls and no autoplay", async () => {
+    rpc.mockResolvedValue({ data: { status: "available", profile, label: null, expires_at: "2027-01-15T12:00:00Z" }, error: null });
+    invoke.mockResolvedValue({ data: { status: "available", video_url: "https://example.test/signed-video" }, error: null });
+    const { container } = showPage();
+    await screen.findByRole("heading", { name: "Sipho" });
+    const video = container.querySelector("video")!;
+    expect(video).toHaveAttribute("src", "https://example.test/signed-video");
+    expect(video).toHaveAttribute("controls");
+    expect(video).not.toHaveAttribute("autoplay");
+    expect(video).toHaveAttribute("playsinline");
+  });
+
+  it("shows the unavailable page if the share becomes invalid before signing", async () => {
+    rpc.mockResolvedValue({ data: { status: "available", profile, label: null, expires_at: "2027-01-15T12:00:00Z" }, error: null });
+    invoke.mockResolvedValue({ data: { status: "unavailable" }, error: null });
+    const { container } = showPage();
+    expect(await screen.findByText(/This link is no longer available/)).toBeInTheDocument();
+    expect(container.querySelector("video")).not.toBeInTheDocument();
+  });
+
+  it("keeps the profile available if video signing fails", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    rpc.mockResolvedValue({ data: { status: "available", profile, label: null, expires_at: "2027-01-15T12:00:00Z" }, error: null });
+    invoke.mockResolvedValue({ data: null, error: new Error("storage failure") });
+    const { container } = showPage();
+    expect(await screen.findByRole("heading", { name: "Sipho" })).toBeInTheDocument();
+    expect(container.querySelector("video")).not.toBeInTheDocument();
+    expect(log).toHaveBeenCalled();
+    log.mockRestore();
   });
 
   it("omits a missing label and empty sections", async () => {
@@ -59,6 +95,7 @@ describe("SharedProfile", () => {
     expect(new URL(button.getAttribute("href")!).searchParams.get("text")).toBe("Hi Neil, I'd like to interview Sipho.");
     expect(screen.queryByText("They told us")).not.toBeInTheDocument();
     expect(screen.queryByText(/Shared with/)).not.toBeInTheDocument();
+    expect(document.querySelector("video")).not.toBeInTheDocument();
   });
 
   it("reports a service failure rather than saying the link has expired", async () => {

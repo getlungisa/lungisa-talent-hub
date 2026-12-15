@@ -40,8 +40,14 @@ SQL editor before using the page. It grants only `service_role` access to
 creation/revocation; the privileged SQL editor can also call these functions.
 The migration assumes the existing live candidate schema, including `name`,
 `training_partner_id`, and `is_removed_by_candidate`. Run
-`supabase/tests/profile_shares_verification.sql` on a test database with that
-schema after applying it; its fixtures are rolled back.
+`supabase/migrations/20261216000000_shared_profile_video.sql` after the profile
+shares and candidate videos migrations. Deploy the `shared-profile-video` edge
+function with JWT verification disabled (as configured in `supabase/config.toml`):
+`supabase functions deploy shared-profile-video --no-verify-jwt`. It uses the
+Supabase-provided `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` and must never
+expose the service key to the browser. No storage policy changes are needed.
+Run `supabase/tests/profile_shares_verification.sql` on a test database after
+applying the migrations; its fixtures are rolled back.
 
 Replace both placeholders in `src/lungisa/lib/shareContact.ts`, then deploy.
 The host must honor `public/_redirects` and `public/_headers`: `/p/*` must
@@ -73,5 +79,8 @@ SELECT public.revoke_profile_share('paste-the-token-or-share-id-here');
 Revocation returns `true` when an active share was revoked. A valid link stops
 returning a profile when the candidate is removed, placed, confirmed, or has
 no eligible allocation. Shortlisted and available allocations remain
-eligible. Profiles omit video. Review the permitted free-text fields before
-sharing: they may themselves contain names or other sensitive information.
+eligible. Profiles include an intro video when present, using a private storage
+URL valid for 10 minutes. A URL already issued remains usable until it expires,
+even if the share is revoked or the candidate becomes unavailable in that time.
+Review the permitted free-text fields before sharing: they may themselves
+contain names or other sensitive information.

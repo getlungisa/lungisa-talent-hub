@@ -26,7 +26,11 @@ const responseSchema = z.object({
 });
 
 type Share = z.infer<typeof responseSchema>;
-type State = { kind: "loading" | "unavailable" | "error" } | { kind: "ready"; share: Share };
+const videoResponseSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("unavailable") }),
+  z.object({ status: z.literal("available"), video_url: z.string().url().nullable() }),
+]);
+type State = { kind: "loading" | "unavailable" | "error" } | { kind: "ready"; share: Share; videoUrl: string | null };
 
 export default function SharedProfile() {
   const { token } = useParams();
@@ -53,7 +57,22 @@ export default function SharedProfile() {
           console.error("Invalid shared profile response");
           setState({ kind: "error" });
         } else {
-          setState({ kind: "ready", share: result.data });
+          let videoUrl: string | null = null;
+          try {
+            const video = await supabase.functions.invoke("shared-profile-video", { body: { token } });
+            if (!active) return;
+            if (video.error) throw video.error;
+            const parsed = videoResponseSchema.safeParse(video.data);
+            if (!parsed.success) throw new Error("Invalid shared video response");
+            if (parsed.data.status === "unavailable") {
+              setState({ kind: "unavailable" });
+              return;
+            }
+            videoUrl = parsed.data.video_url;
+          } catch (videoError) {
+            console.error("Could not load shared profile video", videoError);
+          }
+          if (active) setState({ kind: "ready", share: result.data, videoUrl });
         }
       }
     };
@@ -76,13 +95,13 @@ export default function SharedProfile() {
         {state.kind === "unavailable" && (
           <p>This link is no longer available. Please contact <a className="underline" href={`mailto:${SHARE_EMAIL}`}>Neil at Lungisa</a>.</p>
         )}
-        {state.kind === "ready" && <Profile share={state.share} />}
+        {state.kind === "ready" && <Profile share={state.share} videoUrl={state.videoUrl} />}
       </main>
     </div>
   );
 }
 
-function Profile({ share }: { share: Share }) {
+function Profile({ share, videoUrl }: { share: Share; videoUrl: string | null }) {
   const { profile, label, expires_at } = share;
   const message = `Hi Neil, I'd like to interview ${profile.first_name}${label ? ` (shared with ${label})` : ""}.`;
   const whatsappUrl = `https://wa.me/${SHARE_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
@@ -104,6 +123,11 @@ function Profile({ share }: { share: Share }) {
         </div>
         <p className="pl-[60px] text-sm text-muted-foreground">{profile.location ?? "Location not provided"}</p>
       </header>
+      {videoUrl && (
+        <div className="max-w-sm overflow-hidden rounded-2xl bg-black">
+          <video aria-label={`${profile.first_name}'s introduction video`} className="h-auto max-h-[60vh] w-full object-contain" controls playsInline preload="metadata" src={videoUrl} />
+        </div>
+      )}
       <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
         <div className="space-y-8">
           {profile.strengths_summary?.trim() && (
