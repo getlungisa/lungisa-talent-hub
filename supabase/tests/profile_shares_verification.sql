@@ -35,6 +35,11 @@ BEGIN
     OR NOT has_function_privilege('authenticated', 'public.get_shared_profile(text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'incorrect client grants';
   END IF;
+  IF has_function_privilege('anon', 'public.get_shared_profile_video_path(text)', 'EXECUTE')
+    OR has_function_privilege('authenticated', 'public.get_shared_profile_video_path(text)', 'EXECUTE')
+    OR NOT has_function_privilege('service_role', 'public.get_shared_profile_video_path(text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'incorrect video path function grants';
+  END IF;
 
   INSERT INTO auth.users (id, email) VALUES (uid, uid::text || '@example.test');
   INSERT INTO public.businesses (id, user_id, name, "contact email", status)
@@ -46,6 +51,15 @@ BEGIN
   VALUES (cid, 'available') ON CONFLICT (candidate_id) DO NOTHING;
   SELECT s.token, s.expires_at INTO token, expiry
   FROM public.create_profile_share(cid, 'Test business', 14) s;
+  IF public.get_shared_profile_video_path(token) IS DISTINCT FROM '{"video_path":null}'::jsonb THEN
+    RAISE EXCEPTION 'missing video not handled';
+  END IF;
+  UPDATE public.candidates SET video_path = 'verification/intro.mp4' WHERE id = cid;
+  IF public.get_shared_profile_video_path(token) IS DISTINCT FROM '{"video_path":"verification/intro.mp4"}'::jsonb
+    OR public.get_shared_profile_video_path('invalid') IS NOT NULL
+    OR public.get_shared_profile_video_path(repeat('x', 43)) IS NOT NULL THEN
+    RAISE EXCEPTION 'incorrect video authorization';
+  END IF;
   IF token !~ '^[A-Za-z0-9_-]{43}$' OR expiry <= now()
     OR NOT EXISTS (SELECT 1 FROM public.profile_shares WHERE candidate_id = cid
       AND token_hash = encode(sha256(convert_to(token, 'UTF8')), 'hex') AND token_hash <> token) THEN
@@ -66,6 +80,9 @@ BEGIN
   END IF;
   SELECT first_viewed_at INTO first_seen FROM public.profile_shares WHERE candidate_id = cid;
   UPDATE public.candidate_allocations SET status = 'shortlisted', business_id = bid WHERE candidate_id = cid;
+  IF public.get_shared_profile_video_path(token) IS DISTINCT FROM '{"video_path":"verification/intro.mp4"}'::jsonb THEN
+    RAISE EXCEPTION 'shortlisted video unavailable';
+  END IF;
   EXECUTE 'SET LOCAL ROLE authenticated';
   result := public.get_shared_profile(token);
   RESET ROLE;
@@ -81,19 +98,36 @@ BEGIN
   IF public.get_shared_profile(token) <> '{"status":"unavailable"}'::jsonb THEN
     RAISE EXCEPTION 'placed candidate exposed';
   END IF;
+  IF public.get_shared_profile_video_path(token) IS NOT NULL THEN
+    RAISE EXCEPTION 'placed candidate video exposed';
+  END IF;
+  DELETE FROM public.candidate_allocations WHERE candidate_id = cid;
+  IF public.get_shared_profile_video_path(token) IS NOT NULL THEN
+    RAISE EXCEPTION 'candidate without allocation video exposed';
+  END IF;
+  INSERT INTO public.candidate_allocations (candidate_id, status) VALUES (cid, 'available');
   UPDATE public.candidate_allocations SET status = 'available', business_id = NULL WHERE candidate_id = cid;
   UPDATE public.candidates SET is_removed_by_candidate = true WHERE id = cid;
   IF public.get_shared_profile(token) <> '{"status":"unavailable"}'::jsonb THEN
     RAISE EXCEPTION 'removed candidate exposed';
+  END IF;
+  IF public.get_shared_profile_video_path(token) IS NOT NULL THEN
+    RAISE EXCEPTION 'removed candidate video exposed';
   END IF;
   UPDATE public.candidates SET is_removed_by_candidate = false WHERE id = cid;
   UPDATE public.profile_shares SET expires_at = now() WHERE candidate_id = cid;
   IF public.get_shared_profile(token) IS NOT NULL THEN
     RAISE EXCEPTION 'expired token accepted';
   END IF;
+  IF public.get_shared_profile_video_path(token) IS NOT NULL THEN
+    RAISE EXCEPTION 'expired token exposed video';
+  END IF;
   UPDATE public.profile_shares SET expires_at = expiry WHERE candidate_id = cid;
   IF NOT public.revoke_profile_share(token) OR public.get_shared_profile(token) IS NOT NULL THEN
     RAISE EXCEPTION 'revoked token accepted';
+  END IF;
+  IF public.get_shared_profile_video_path(token) IS NOT NULL THEN
+    RAISE EXCEPTION 'revoked token exposed video';
   END IF;
   SELECT s.token INTO second_token FROM public.create_profile_share(cid, NULL) s;
   SELECT id INTO share_id FROM public.profile_shares
