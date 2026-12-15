@@ -18,7 +18,6 @@ const draft: RegistrationDraft = {
   rolesHired: "Cashier",
   websiteOrSocial: "",
   acceptTerms: true,
-  acceptFee: true,
 } as RegistrationDraft;
 
 describe("registerBusiness", () => {
@@ -33,7 +32,10 @@ describe("registerBusiness", () => {
 
   it("invokes notify-new-business with the new business id", async () => {
     await expect(registerBusiness(draft)).resolves.toBe("biz-1");
-    expect(rpcMock).toHaveBeenCalledWith("register_business", expect.any(Object));
+    expect(rpcMock).toHaveBeenCalledWith("register_business", expect.objectContaining({
+      p_terms_accepted: true,
+      p_fee_accepted: true,
+    }));
     expect(invokeMock).toHaveBeenCalledTimes(1);
     expect(invokeMock).toHaveBeenCalledWith("notify-new-business", { body: { businessId: "biz-1" } });
   });

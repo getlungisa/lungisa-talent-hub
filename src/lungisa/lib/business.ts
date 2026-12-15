@@ -99,7 +99,7 @@ export async function registerBusiness(values: RegistrationDraft): Promise<strin
     p_website_or_social: values.websiteOrSocial.trim() || null,
     p_terms_version: TERMS_VERSION,
     p_terms_accepted: values.acceptTerms,
-    p_fee_accepted: values.acceptFee,
+    p_fee_accepted: values.acceptTerms,
   });
   if (error) {
     throw new Error(error.message ?? "register_business_failed");

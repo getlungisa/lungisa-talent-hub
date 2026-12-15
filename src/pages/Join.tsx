@@ -7,7 +7,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  FEE_TEXT,
   JOIN_LIMITS,
   emptyJoinForm,
   isHoneypotTripped,
@@ -394,22 +393,6 @@ export default function Join() {
           </div>
 
           <div className="space-y-3">
-            <div className="flex items-start gap-3">
-              <Checkbox
-                id="acceptFee"
-                checked={values.acceptFee}
-                onCheckedChange={(c) => update("acceptFee", c === true)}
-                className="mt-0.5"
-              />
-              <Label htmlFor="acceptFee" className="text-sm font-normal leading-snug">
-                {FEE_TEXT}
-              </Label>
-            </div>
-            {errors.acceptFee && (
-              <p className="text-sm text-destructive" role="alert">
-                {errors.acceptFee}
-              </p>
-            )}
             <div className="flex items-start gap-3">
               <Checkbox
                 id="acceptTerms"
