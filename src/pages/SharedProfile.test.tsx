@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SHARE_EMAIL } from "@/lungisa/lib/shareContact";
+import { SHARE_EMAIL, SHARE_WHATSAPP_NUMBER } from "@/lungisa/lib/shareContact";
 import SharedProfile from "./SharedProfile";
 
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
@@ -41,6 +41,7 @@ describe("SharedProfile", () => {
     expect(screen.getByText("Shared privately. This link is available until 15 January 2027.")).toBeInTheDocument();
     expect(screen.getByText("Shared with Tamboers Winkel")).toBeInTheDocument();
     const url = new URL(screen.getByRole("link", { name: "I'd like to interview Sipho" }).getAttribute("href")!);
+    expect(url.pathname).toBe(`/${SHARE_WHATSAPP_NUMBER}`);
     expect(url.searchParams.get("text")).toBe("Hi Neil, I'd like to interview Sipho (shared with Tamboers Winkel).");
     expect(screen.getByRole("link", { name: "or email" })).toHaveAttribute("href", expect.stringContaining(`mailto:${SHARE_EMAIL}`));
   });
