@@ -69,6 +69,14 @@ describe("CandidateCard shortlist interactions", () => {
       expect(screen.queryByRole("button", { name: "Read full profile" })).not.toBeInTheDocument();
     });
 
+    it("reserves inaccessible space for an absent profile link and interview notice", () => {
+      render(<CandidateCard {...props} />);
+
+      expect(screen.queryByRole("button", { name: "Read full profile" })).not.toBeInTheDocument();
+      expect(screen.getByText("Read full profile")).toHaveAttribute("aria-hidden", "true");
+      expect(screen.getByText("We'll be in touch within 24 hours.")).toHaveAttribute("aria-hidden", "true");
+    });
+
     it("opens the unclamped profile and returns focus on Escape", async () => {
       vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(48);
       vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(72);

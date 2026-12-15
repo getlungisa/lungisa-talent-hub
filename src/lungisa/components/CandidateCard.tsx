@@ -133,7 +133,7 @@ export function CandidateCard({
     }
   };
 
-  const actions = (
+  const actions = (reserveNoticeSpace = false) => (
     <div>
       <button
         onClick={async (event) => {
@@ -159,8 +159,8 @@ export function CandidateCard({
         )}
       </button>
 
-      {isRequested && (
-        <p className="mt-2 text-center text-xs text-muted-foreground">
+      {(isRequested || reserveNoticeSpace) && (
+        <p aria-hidden={!isRequested} className={`mt-2 text-center text-xs text-muted-foreground ${isRequested ? "" : "invisible"}`}>
           We'll be in touch within 24 hours.
         </p>
       )}
@@ -242,21 +242,26 @@ export function CandidateCard({
         </div>
       )}
 
-      {(hasClampedText || referenceNote || videoPath || profileOpen || triggerFocused) && (
-        <DialogTrigger asChild>
-          <button
-            type="button"
-            onClick={(event) => event.stopPropagation()}
-            onFocus={() => setTriggerFocused(true)}
-            onBlur={() => setTriggerFocused(false)}
-            className="mt-4 self-start text-sm font-medium text-primary underline-offset-4 hover:underline"
-          >
+      <div className="mt-auto pt-4">
+        {(hasClampedText || referenceNote || videoPath || profileOpen || triggerFocused) ? (
+          <DialogTrigger asChild>
+            <button
+              type="button"
+              onClick={(event) => event.stopPropagation()}
+              onFocus={() => setTriggerFocused(true)}
+              onBlur={() => setTriggerFocused(false)}
+              className="block text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Read full profile
+            </button>
+          </DialogTrigger>
+        ) : (
+          <button type="button" disabled aria-hidden="true" className="invisible block text-sm font-medium">
             Read full profile
           </button>
-        </DialogTrigger>
-      )}
-
-      <div className="mt-auto">{actions}</div>
+        )}
+        {actions(true)}
+      </div>
     </article>
     <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
       <DialogHeader className="pr-6">
@@ -278,7 +283,7 @@ export function CandidateCard({
           </div>
         )}
         {videoPath && <CandidateVideo candidate={{ video_path: videoPath }} />}
-        {actions}
+        {actions()}
       </div>
     </DialogContent>
     </Dialog>
