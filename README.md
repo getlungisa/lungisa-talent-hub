@@ -32,3 +32,46 @@ submissions can be reviewed; approval also requires consent.
 If the endpoint reports that a submission was saved but notification failed,
 do not resubmit: find the returned submission ID in the table editor and review
 it there. A notification failure is logged and cannot undo the saved row.
+
+## Private candidate links
+
+Apply `supabase/migrations/20261215000000_profile_shares.sql` in the Supabase
+SQL editor before using the page. It grants only `service_role` access to
+creation/revocation; the privileged SQL editor can also call these functions.
+The migration assumes the existing live candidate schema, including `name`,
+`training_partner_id`, and `is_removed_by_candidate`. Run
+`supabase/tests/profile_shares_verification.sql` on a test database with that
+schema after applying it; its fixtures are rolled back.
+
+Replace both placeholders in `src/lungisa/lib/shareContact.ts`, then deploy.
+The host must honor `public/_redirects` and `public/_headers`: `/p/*` must
+serve `share.html`, with noindex, no-referrer and no-store headers. Without the
+rewrite, link-preview crawlers may see the ordinary app metadata instead.
+Check the deployed URL's HTML and headers before sending any links.
+
+In the privileged SQL editor, substitute the exact full name and label:
+
+```sql
+SELECT token, expires_at
+FROM public.create_profile_share(
+  (SELECT id FROM public.candidates WHERE name = 'Exact candidate name'),
+  'Tamboers Winkel',
+  14
+);
+```
+
+An absent name fails and a duplicate name raises an error; resolve duplicates
+by using the intended candidate's ID. Copy the token immediately and append it
+to `https://app.lungisa.co/p/`. It cannot be recovered from the database.
+Treat the full URL as a password: anyone with it can view the profile until it
+expires or is revoked, and it may appear in browser history or server logs.
+
+```sql
+SELECT public.revoke_profile_share('paste-the-token-or-share-id-here');
+```
+
+Revocation returns `true` when an active share was revoked. A valid link stops
+returning a profile when the candidate is removed, placed, confirmed, or has
+no eligible allocation. Shortlisted and available allocations remain
+eligible. Profiles omit video. Review the permitted free-text fields before
+sharing: they may themselves contain names or other sensitive information.

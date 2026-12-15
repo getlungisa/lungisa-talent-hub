@@ -1,0 +1,70 @@
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import SharedProfile from "./SharedProfile";
+
+const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc } }));
+
+const profile = {
+  first_name: "Sipho",
+  location: "Langa",
+  experience_level: "freshly_trained",
+  strengths_summary: "Dependable",
+  trained_on: "Coffee",
+  work_history: "Cafe",
+  proud_of: "Graduating",
+  training_partner: "Just Grace",
+};
+
+function showPage() {
+  return render(
+    <MemoryRouter initialEntries={["/p/test-token"]}>
+      <Routes><Route path="/p/:token" element={<SharedProfile />} /></Routes>
+    </MemoryRouter>,
+  );
+}
+
+describe("SharedProfile", () => {
+  beforeEach(() => rpc.mockReset());
+
+  it("renders the limited profile and a labelled interview message", async () => {
+    rpc.mockResolvedValue({ data: { status: "available", profile, label: "Tamboers Winkel", expires_at: "2027-01-15T12:00:00+00:00" }, error: null });
+    showPage();
+    expect(await screen.findByRole("heading", { name: "Sipho" })).toBeInTheDocument();
+    expect(rpc).toHaveBeenCalledWith("get_shared_profile", { p_token: "test-token" });
+    expect(screen.getByText("Freshly trained")).toBeInTheDocument();
+    expect(screen.getByText("Based on Just Grace's trainer assessment")).toBeInTheDocument();
+    expect(screen.getByText("Trained on")).toBeInTheDocument();
+    expect(screen.getByText("They told us")).toBeInTheDocument();
+    expect(screen.getByText("Shared privately. This link expires on 15 January 2027.")).toBeInTheDocument();
+    expect(screen.getByText("Shared with Tamboers Winkel")).toBeInTheDocument();
+    const url = new URL(screen.getByRole("link", { name: "I'd like to interview Sipho" }).getAttribute("href")!);
+    expect(url.searchParams.get("text")).toBe("Hi Neil, I'd like to interview Sipho (shared with Tamboers Winkel).");
+    expect(screen.getByRole("link", { name: "or email" })).toHaveAttribute("href", expect.stringContaining("hello@example.com"));
+  });
+
+  it.each([null, { status: "unavailable" }])("uses the same page for unavailable response %s", async (data) => {
+    rpc.mockResolvedValue({ data, error: null });
+    showPage();
+    expect(await screen.findByText(/This link is no longer available/)).toHaveTextContent("This link is no longer available. Please contact Neil at Lungisa.");
+    expect(screen.queryByRole("heading", { name: "Sipho" })).not.toBeInTheDocument();
+  });
+
+  it("omits a missing label and empty sections", async () => {
+    rpc.mockResolvedValue({ data: { status: "available", profile: { ...profile, trained_on: null, work_history: null, proud_of: null }, label: null, expires_at: "2027-01-15T12:00:00Z" }, error: null });
+    showPage();
+    const button = await screen.findByRole("link", { name: "I'd like to interview Sipho" });
+    expect(new URL(button.getAttribute("href")!).searchParams.get("text")).toBe("Hi Neil, I'd like to interview Sipho.");
+    expect(screen.queryByText("They told us")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Shared with/)).not.toBeInTheDocument();
+  });
+
+  it("reports a service failure rather than saying the link has expired", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    rpc.mockResolvedValue({ data: null, error: { message: "service unavailable" } });
+    showPage();
+    expect(await screen.findByText(/We could not load this profile/)).toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+});

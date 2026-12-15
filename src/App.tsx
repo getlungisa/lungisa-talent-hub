@@ -13,6 +13,7 @@ import { RequireAuth } from "./components/RequireAuth";
 import { BusinessGate } from "./components/BusinessGate";
 import Join from "./pages/Join.tsx";
 import AdminBusinesses from "./pages/AdminBusinesses.tsx";
+import SharedProfile from "./pages/SharedProfile.tsx";
 
 const queryClient = new QueryClient();
 
@@ -35,6 +36,7 @@ const App = () => (
               }
             />
             <Route path="/join" element={<Join />} />
+            <Route path="/p/:token" element={<SharedProfile />} />
             <Route
               path="/admin/businesses"
               element={
