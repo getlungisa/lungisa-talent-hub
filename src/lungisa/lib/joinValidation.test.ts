@@ -17,7 +17,6 @@ const valid: JoinFormValues = {
   rolesHired: "Cashier, kitchen hand",
   websiteOrSocial: "@cornercafe",
   acceptTerms: true,
-  acceptFee: true,
   honeypot: "",
 };
 
@@ -30,11 +29,10 @@ describe("validateJoinForm", () => {
     expect(validateJoinForm({ ...valid, websiteOrSocial: "" })).toEqual({});
   });
 
-  it("requires every other field and both checkboxes", () => {
+  it("requires every other field and the terms checkbox", () => {
     const errors = validateJoinForm(emptyJoinForm);
     expect(Object.keys(errors).sort()).toEqual(
       [
-        "acceptFee",
         "acceptTerms",
         "area",
         "businessName",

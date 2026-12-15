@@ -73,23 +73,28 @@ describe("Join page", () => {
     window.localStorage.clear();
   });
 
-  it("shows the exact fee wording and does not submit an invalid form", async () => {
+  it("shows only the terms checkbox and does not submit without accepting it", async () => {
     renderJoin();
     expect(
-      screen.getByText("R1,000 on hire. R3,000 at day 90, only if they're still with you."),
-    ).toBeInTheDocument();
+      screen.queryByText("R1,000 on hire. R3,000 at day 90, only if they're still with you."),
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+    expect(screen.getByLabelText("I agree to the terms and privacy policy.")).not.toBeChecked();
 
     fireEvent.click(screen.getByRole("button", { name: "Join Lungisa" }));
-
     expect(await screen.findByText("Please enter your business name.")).toBeInTheDocument();
     expect(screen.getByText("Please accept the terms and privacy policy.")).toBeInTheDocument();
+
+    fillValid();
+    fireEvent.click(screen.getByRole("button", { name: "Join Lungisa" }));
+
+    expect(await screen.findByText("Please accept the terms and privacy policy.")).toBeInTheDocument();
     expect(signInWithOtpMock).not.toHaveBeenCalled();
   });
 
   it("sends a code that may create the user and shows the check-your-email state", async () => {
     renderJoin();
     fillValid();
-    fireEvent.click(screen.getByLabelText(/R1,000 on hire/));
     fireEvent.click(screen.getByLabelText(/agree to the terms/i));
     fireEvent.click(screen.getByRole("button", { name: "Join Lungisa" }));
 
@@ -107,7 +112,6 @@ describe("Join page", () => {
   it("enables code verification only after six digits are entered", async () => {
     renderJoin();
     fillValid();
-    fireEvent.click(screen.getByLabelText(/R1,000 on hire/));
     fireEvent.click(screen.getByLabelText(/agree to the terms/i));
     fireEvent.click(screen.getByRole("button", { name: "Join Lungisa" }));
     await screen.findByLabelText("6-digit code");
@@ -128,7 +132,6 @@ describe("Join page", () => {
     verifyOtpMock.mockResolvedValue({ error: null });
     renderJoin();
     fillValid();
-    fireEvent.click(screen.getByLabelText(/R1,000 on hire/));
     fireEvent.click(screen.getByLabelText(/agree to the terms/i));
     fireEvent.click(screen.getByRole("button", { name: "Join Lungisa" }));
     fireEvent.change(await screen.findByLabelText("6-digit code"), {
@@ -149,7 +152,6 @@ describe("Join page", () => {
     verifyOtpMock.mockResolvedValue({ error: new Error("invalid token") });
     renderJoin();
     fillValid();
-    fireEvent.click(screen.getByLabelText(/R1,000 on hire/));
     fireEvent.click(screen.getByLabelText(/agree to the terms/i));
     fireEvent.click(screen.getByRole("button", { name: "Join Lungisa" }));
     fireEvent.change(await screen.findByLabelText("6-digit code"), {
@@ -167,7 +169,6 @@ describe("Join page", () => {
   it("resends a code with the original join options and starts the cooldown", async () => {
     renderJoin();
     fillValid();
-    fireEvent.click(screen.getByLabelText(/R1,000 on hire/));
     fireEvent.click(screen.getByLabelText(/agree to the terms/i));
     fireEvent.click(screen.getByRole("button", { name: "Join Lungisa" }));
     await screen.findByLabelText("6-digit code");
@@ -189,7 +190,6 @@ describe("Join page", () => {
     verifyOtpMock.mockResolvedValue({ error: null });
     const view = renderJoin();
     fillValid();
-    fireEvent.click(screen.getByLabelText(/R1,000 on hire/));
     fireEvent.click(screen.getByLabelText(/agree to the terms/i));
     fireEvent.click(screen.getByRole("button", { name: "Join Lungisa" }));
     fireEvent.change(await screen.findByLabelText("6-digit code"), {
@@ -211,7 +211,6 @@ describe("Join page", () => {
   it("silently drops submissions that fill the honeypot", async () => {
     renderJoin();
     fillValid();
-    fireEvent.click(screen.getByLabelText(/R1,000 on hire/));
     fireEvent.click(screen.getByLabelText(/agree to the terms/i));
     fireEvent.change(document.getElementById("company_website") as HTMLInputElement, {
       target: { value: "http://spam.example" },
@@ -238,7 +237,6 @@ describe("Join page", () => {
           rolesHired: "Cashier",
           websiteOrSocial: "",
           acceptTerms: true,
-          acceptFee: true,
         },
       }),
     );
@@ -278,8 +276,8 @@ describe("Join page", () => {
     }
     expect(screen.getByLabelText("Number of sites")).toBeInTheDocument();
     expect(
-      screen.getByText("R1,000 on hire. R3,000 at day 90, only if they're still with you."),
-    ).toBeInTheDocument();
+      screen.queryByText("R1,000 on hire. R3,000 at day 90, only if they're still with you."),
+    ).not.toBeInTheDocument();
     expect(screen.getByLabelText(/agree to the terms/i)).toBeInTheDocument();
     expect(document.getElementById("company_website")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Join Lungisa" })).toBeEnabled();

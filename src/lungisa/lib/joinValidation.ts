@@ -21,7 +21,6 @@ export type JoinFormValues = {
   rolesHired: string;
   websiteOrSocial: string;
   acceptTerms: boolean;
-  acceptFee: boolean;
   // Honeypot: real people never see or fill this field.
   honeypot: string;
 };
@@ -38,7 +37,6 @@ export const emptyJoinForm: JoinFormValues = {
   rolesHired: "",
   websiteOrSocial: "",
   acceptTerms: false,
-  acceptFee: false,
   honeypot: "",
 };
 
@@ -114,7 +112,6 @@ export function validateJoinForm(values: JoinFormValues): JoinFormErrors {
   }
 
   if (!values.acceptTerms) errors.acceptTerms = "Please accept the terms and privacy policy.";
-  if (!values.acceptFee) errors.acceptFee = "Please confirm you're happy with the fee.";
 
   return errors;
 }
