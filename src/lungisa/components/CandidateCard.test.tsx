@@ -41,17 +41,19 @@ describe("CandidateCard shortlist interactions", () => {
       vi.restoreAllMocks();
     });
 
-    it("clamps the preview sections and hides the link when everything fits", () => {
+    it("clamps summary and work history while keeping omitted sections in the full profile", () => {
       render(<CandidateCard {...props} candidate={{
         ...candidate, strengths_summary: "A short summary", trained_on: "Training",
         work_history: "Experience", proud_of: "Achievement",
       }} />);
 
       expect(screen.getByText("A short summary")).toHaveClass("line-clamp-2");
-      for (const text of ["Training", "Experience", "Achievement"]) {
-        expect(screen.getByText(text)).toHaveClass("line-clamp-3");
-      }
-      expect(screen.queryByRole("button", { name: "Read full profile" })).not.toBeInTheDocument();
+      expect(screen.getByText("Experience")).toHaveClass("line-clamp-2");
+      expect(screen.queryByText("Training")).not.toBeInTheDocument();
+      expect(screen.queryByText("Achievement")).not.toBeInTheDocument();
+      expect(screen.queryByText("Trained on")).not.toBeInTheDocument();
+      expect(screen.queryByText("Proud of")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Read full profile" })).toBeInTheDocument();
     });
 
     it("updates the link when overflow changes with the viewport", () => {
@@ -110,6 +112,8 @@ describe("CandidateCard shortlist interactions", () => {
     it.each([
       { reference_note: "A reference" },
       { video_path: "intro.mp4" },
+      { trained_on: "Training" },
+      { proud_of: "Achievement" },
     ])("offers the dialog when extra content is present", (extra) => {
       render(<CandidateCard {...props} candidate={{ ...candidate, ...extra }} />);
       expect(screen.getByRole("button", { name: "Read full profile" })).toBeInTheDocument();
@@ -132,6 +136,12 @@ describe("CandidateCard shortlist interactions", () => {
     expect(screen.getAllByText("Langa, Cape Town")).toHaveLength(1);
   });
 
+  it.each([null, "", "   "])("omits a blank location %s", (location) => {
+    render(<CandidateCard {...props} candidate={{ ...candidate, location }} />);
+    expect(screen.queryByText("Location not provided")).not.toBeInTheDocument();
+    expect(screen.getByRole("article")).toHaveAttribute("aria-label", "Ayanda");
+  });
+
   it.each([
     ["freshly_trained", "Freshly trained"],
     ["experienced", "Experienced"],
@@ -145,18 +155,29 @@ describe("CandidateCard shortlist interactions", () => {
     }
   });
 
-  it("does not render a video even when the candidate has a video path", () => {
+  it("shows a video marker without rendering a player on the card", () => {
     render(<CandidateCard {...props} candidate={{ ...candidate, video_path: "intro.mp4" }} />);
+    expect(screen.getByText("Video")).toBeInTheDocument();
     expect(screen.queryByTestId("candidate-video")).not.toBeInTheDocument();
     expect(document.querySelector("video")).not.toBeInTheDocument();
+  });
+
+  it.each([undefined, null, ""])("omits the video marker when video path is %s", (video_path) => {
+    render(<CandidateCard {...props} candidate={{ ...candidate, video_path }} />);
+    expect(screen.queryByText("Video")).not.toBeInTheDocument();
   });
 
   it("updates the parent only after the shortlist request succeeds", async () => {
     const pending = deferred<boolean>();
     toggleMock.mockReturnValue(pending.promise);
     render(<CandidateCard {...props} />);
-    fireEvent.click(screen.getByRole("button", { name: "Save to shortlist" }));
+    const button = screen.getByRole("button", { name: "Save to shortlist" });
+    expect(button).toHaveAttribute("aria-pressed", "false");
+    expect(button).toHaveTextContent("");
+    expect(button.querySelector("svg")).toBeInTheDocument();
+    fireEvent.click(button);
     expect(toggleMock).toHaveBeenCalledWith({ id: "user-1" }, candidate.id, false);
+    expect(props.onOpen).not.toHaveBeenCalled();
     expect(onChanged).not.toHaveBeenCalled();
     await act(async () => { pending.resolve(true); await pending.promise; });
     expect(onChanged).toHaveBeenCalledWith(candidate.id, true);

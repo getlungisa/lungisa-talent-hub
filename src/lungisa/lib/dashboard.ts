@@ -131,7 +131,7 @@ const db = supabase as unknown as UntypedDb;
 export async function fetchCandidates(): Promise<Candidate[]> {
   const { data, error } = await db
     .from("candidates")
-    .select<Candidate>("id, name, created_at, location, experience_level, strengths_summary, trained_on, work_history, proud_of")
+    .select<Candidate>("id, name, created_at, location, experience_level, strengths_summary, trained_on, work_history, proud_of, video_path")
     .order("name", { ascending: true });
 
   if (error) {
