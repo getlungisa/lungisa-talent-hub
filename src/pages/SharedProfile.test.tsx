@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SHARE_EMAIL } from "@/lungisa/lib/shareContact";
@@ -47,6 +47,11 @@ describe("SharedProfile", () => {
     const url = new URL(screen.getByRole("link", { name: "I'd like to interview Sipho" }).getAttribute("href")!);
     expect(url.searchParams.get("text")).toBe("Hi Neil, I'd like to interview Sipho (shared with Tamboers Winkel).");
     expect(screen.getByRole("link", { name: "or email" })).toHaveAttribute("href", expect.stringContaining(`mailto:${SHARE_EMAIL}`));
+    const card = screen.getByRole("link", { name: "I'd like to interview Sipho" }).closest("aside")!;
+    expect(within(card).getByRole("heading", { name: "What happens next" })).toBeInTheDocument();
+    expect(within(card).getByText("We'll arrange a time that suits you both, usually within 24 hours. Interviews are free during the pilot.")).toBeInTheDocument();
+    expect(within(card).getByText("R1,000 on hire. R3,000 at day 90, only if they're still with you.")).toBeInTheDocument();
+    expect(within(card).getByRole("link", { name: "or email" })).toBeInTheDocument();
   });
 
   it.each([null, { status: "unavailable" }])("uses the same page for unavailable response %s", async (data) => {

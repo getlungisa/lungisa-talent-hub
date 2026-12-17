@@ -123,6 +123,10 @@ describe("CandidateDetail", () => {
     expect(
       screen.getByText("Based on Partner Org's trainer assessment"),
     ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "What happens next" })).toBeInTheDocument();
+    expect(
+      screen.getByText("We'll arrange a time that suits you both, usually within 24 hours. Interviews are free during the pilot."),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(
         "R1,000 on hire. R3,000 at day 90, only if they're still with you.",
@@ -131,6 +135,17 @@ describe("CandidateDetail", () => {
     expect(
       screen.getByText("Excellent follow-through and calm communication."),
     ).toBeInTheDocument();
+  });
+
+  it("keeps the requested-interview message and fee terms", async () => {
+    useAuthMock.mockReturnValue({ user: { id: "employer-1" } });
+    fetchCandidateMock.mockResolvedValue({ id: "real-1", name: "Sipho" });
+    fetchInterviewRequestedCandidateIdsMock.mockResolvedValue(new Set(["real-1"]));
+
+    render(<CandidateDetail id="real-1" onBack={vi.fn()} />);
+
+    expect(await screen.findByText("Interview requested, we'll be in touch within 24 hours.")).toBeInTheDocument();
+    expect(screen.getByText("R1,000 on hire. R3,000 at day 90, only if they're still with you.")).toBeInTheDocument();
   });
 
   it("labels a reference note and omits the trainer attribution when a reference is set", async () => {
