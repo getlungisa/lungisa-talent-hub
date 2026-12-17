@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Avatar } from "@/lungisa/components/Avatar";
 import { CandidateExtras } from "@/lungisa/components/CandidateExtras";
 import { ExperienceBadge } from "@/lungisa/components/ExperienceBadge";
+import { InterviewNextSteps } from "@/lungisa/components/InterviewNextSteps";
 import { SourceLabel } from "@/lungisa/components/SourceLabel";
 import { SHARE_EMAIL, SHARE_WHATSAPP_NUMBER } from "@/lungisa/lib/shareContact";
 
@@ -144,6 +145,7 @@ function Profile({ share, videoUrl }: { share: Share; videoUrl: string | null })
           <a className="inline-flex w-full items-center justify-center bg-primary px-4 py-3 text-center text-sm font-medium text-primary-foreground hover:bg-primary-hover hover:text-secondary" href={whatsappUrl} rel="noreferrer">
             I'd like to interview {profile.first_name}
           </a>
+          <InterviewNextSteps />
           <p className="text-center text-sm"><a className="underline" href={`mailto:${SHARE_EMAIL}?subject=${encodeURIComponent(`Interview ${profile.first_name}`)}&body=${encodeURIComponent(message)}`}>or email</a></p>
         </aside>
       </div>
