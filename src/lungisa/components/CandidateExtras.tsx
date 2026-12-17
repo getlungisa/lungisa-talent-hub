@@ -47,7 +47,7 @@ export function CandidateExtras({
             </dt>
             <dd
               data-clamped-profile-text={clamp ? "" : undefined}
-              className={`demo-blur mt-0.5 break-words text-sm leading-6 text-foreground ${clamp ? "line-clamp-3" : ""}`}
+              className={`demo-blur mt-0.5 break-words text-sm leading-6 text-foreground ${clamp ? "line-clamp-2" : ""}`}
             >
               {row.value}
             </dd>

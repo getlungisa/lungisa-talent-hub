@@ -50,6 +50,7 @@ describe("fetchCandidates", () => {
           location: "Langa, Cape Town",
           experience_level: "freshly_trained",
           strengths_summary: "Warm, thoughtful, and composed under pressure.",
+          video_path: "ayanda/intro.mp4",
         },
       ],
       error: null,
@@ -63,12 +64,13 @@ describe("fetchCandidates", () => {
         location: "Langa, Cape Town",
         experience_level: "freshly_trained",
         strengths_summary: "Warm, thoughtful, and composed under pressure.",
+        video_path: "ayanda/intro.mp4",
       },
     ]);
 
     expect(fromMock).toHaveBeenCalledWith("candidates");
     expect(selectMock).toHaveBeenCalledWith(
-      "id, name, created_at, location, experience_level, strengths_summary, trained_on, work_history, proud_of",
+      "id, name, created_at, location, experience_level, strengths_summary, trained_on, work_history, proud_of, video_path",
     );
     expect(orderMock).toHaveBeenCalledWith("name", { ascending: true });
   });

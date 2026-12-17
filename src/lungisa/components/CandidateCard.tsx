@@ -10,7 +10,7 @@ import { CandidateVideo } from "./CandidateVideo";
 import { SourceLabel } from "./SourceLabel";
 import { ExperienceBadge } from "./ExperienceBadge";
 import { toggleCandidateShortlist } from "../lib/dashboard";
-import { Check, Heart } from "lucide-react";
+import { Check, Heart, Video } from "lucide-react";
 import type { Candidate as MockCandidate } from "../data";
 import type { Candidate as SupabaseCandidate } from "../lib/dashboard";
 
@@ -51,6 +51,7 @@ export function CandidateCard({
     "role" in candidate
       ? candidate.role
       : (candidate.location ?? "Location not provided");
+  const cardSummary = "role" in candidate ? candidate.role : candidate.location?.trim() ? candidate.location : "";
   const strengthsSummary =
     "strengths_summary" in candidate &&
     typeof candidate.strengths_summary === "string"
@@ -62,7 +63,9 @@ export function CandidateCard({
       ? (candidate.training_partner?.name?.trim() ?? "")
       : "";
   const referenceNote = "reference_note" in candidate ? candidate.reference_note?.trim() ?? "" : "";
-  const videoPath = "video_path" in candidate ? candidate.video_path?.trim() ?? "" : "";
+  const videoPath = "video_path" in candidate ? candidate.video_path ?? "" : "";
+  const hasHiddenExtras = ("trained_on" in candidate && !!candidate.trained_on?.trim())
+    || ("proud_of" in candidate && !!candidate.proud_of?.trim());
 
   useLayoutEffect(() => {
     const card = cardRef.current;
@@ -133,7 +136,7 @@ export function CandidateCard({
     }
   };
 
-  const actions = (reserveNoticeSpace = false) => (
+  const actions = (reserveNoticeSpace = false, showShortlist = true) => (
     <div>
       <button
         onClick={async (event) => {
@@ -165,7 +168,7 @@ export function CandidateCard({
         </p>
       )}
 
-      <div className="mt-3 flex justify-center">
+      {showShortlist && <div className="mt-3 flex justify-center">
         <button
           onClick={handleShortlistClick}
           disabled={isUpdatingShortlist}
@@ -181,7 +184,7 @@ export function CandidateCard({
           />
           {isSaved ? "Saved to shortlist" : "Save to shortlist"}
         </button>
-      </div>
+      </div>}
     </div>
   );
 
@@ -190,8 +193,8 @@ export function CandidateCard({
     <article
       ref={cardRef}
       onClick={() => onOpen(candidate.id)}
-      aria-label={`${name} — ${summary}`}
-      className="group flex min-w-0 cursor-pointer flex-col rounded-2xl border border-border bg-card p-5 transition hover:border-primary"
+      aria-label={cardSummary ? `${name} — ${cardSummary}` : name}
+      className="group flex h-full min-w-0 cursor-pointer flex-col rounded-2xl border border-border bg-card p-5 transition hover:border-primary"
     >
       <div className="flex w-full min-w-0 items-start gap-3">
         <Avatar name={name} />
@@ -200,7 +203,7 @@ export function CandidateCard({
           <h3 className="break-words font-display text-xl leading-tight text-foreground">
             {name}
           </h3>
-          <p className="text-sm text-muted-foreground">{summary}</p>
+          {cardSummary && <p className="text-sm text-muted-foreground">{cardSummary}</p>}
 
           {"experience_level" in candidate && candidate.experience_level && (
             <div className="mt-1.5">
@@ -212,7 +215,25 @@ export function CandidateCard({
               <PartnerBadge partner={partnerName} />
             </div>
           )}
+          {videoPath && (
+            <span className="mt-1.5 inline-flex items-center gap-1 text-xs text-muted-foreground">
+              <Video aria-hidden="true" className="h-4 w-4" />
+              Video
+            </span>
+          )}
         </div>
+        <button
+          type="button"
+          onClick={handleShortlistClick}
+          disabled={isUpdatingShortlist}
+          aria-label={isSaved ? "Remove from shortlist" : "Save to shortlist"}
+          aria-pressed={isSaved}
+          className={`inline-flex shrink-0 items-center justify-center p-2 transition hover:opacity-70 ${
+            isSaved ? "text-foreground" : "text-muted-foreground"
+          }`}
+        >
+          <Heart aria-hidden="true" className="h-4 w-4" strokeWidth={2} fill={isSaved ? "currentColor" : "none"} />
+        </button>
       </div>
 
       {attributes.length > 0 && (
@@ -234,7 +255,7 @@ export function CandidateCard({
         </p>
       )}
 
-      <CandidateExtras candidate={candidate} className="mt-4" clamp />
+      <CandidateExtras candidate={candidate} className="mt-4" fields={["work_history"]} clamp />
 
       {"rating" in candidate && (
         <div className="mt-4">
@@ -243,7 +264,7 @@ export function CandidateCard({
       )}
 
       <div className="mt-auto pt-4">
-        {(hasClampedText || referenceNote || videoPath || profileOpen || triggerFocused) ? (
+        {(hasClampedText || hasHiddenExtras || referenceNote || videoPath || profileOpen || triggerFocused) ? (
           <DialogTrigger asChild>
             <button
               type="button"
@@ -260,7 +281,7 @@ export function CandidateCard({
             Read full profile
           </button>
         )}
-        {actions(true)}
+        {actions(true, false)}
       </div>
     </article>
     <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
