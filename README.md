@@ -84,3 +84,20 @@ URL valid for 10 minutes. A URL already issued remains usable until it expires,
 even if the share is revoked or the candidate becomes unavailable in that time.
 Review the permitted free-text fields before sharing: they may themselves
 contain names or other sensitive information.
+
+## Employer outreach agent
+
+Apply `supabase/migrations/20261220000000_employer_prospects.sql` in the SQL
+editor (verify with `supabase/tests/employer_prospects_verification.sql`;
+rollback in `supabase/rollback/20261220_employer_prospects_rollback.sql`).
+
+The agent's procedure is `.claude/skills/employer-outreach/SKILL.md`. Each
+weekday run finds Cape Town coffee shops and hotels, creates a Gmail draft and
+a WhatsApp message for each, and stores them in `employer_prospects`. It never
+sends anything: an admin opens `/admin/prospects`, sends each email draft from
+Gmail or taps the WhatsApp link (which opens WhatsApp with the message filled
+in), then marks the prospect sent. The agent only uses contact details a
+business publishes for enquiries, contacts each business once with an opt-out,
+and never contacts a business again once it is skipped, not interested or
+opted out. Check the outreach wording against POPIA's direct-marketing rules
+(section 69) before sending at volume.
