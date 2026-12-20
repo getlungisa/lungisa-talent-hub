@@ -13,7 +13,9 @@ describe("private share delivery", () => {
     expect(html).toContain('<meta name="robots" content="noindex, nofollow"');
     expect(html).toContain('<meta name="referrer" content="no-referrer"');
     expect(html).toContain('<meta property="og:title" content="A Lungisa candidate profile"');
-    expect(html).toContain('<meta property="og:image" content="https://app.lungisa.co/email-logo.png"');
+    expect(html).toContain('<meta property="og:image" content="https://app.lungisa.co/og-share-preview-1200x630.png"');
+    expect(html).toContain('<meta property="og:image:width" content="1200"');
+    expect(html).toContain('<meta property="og:image:height" content="630"');
     expect(read("public/_headers")).toContain("Cache-Control: no-store");
   });
 });
